@@ -1,0 +1,10 @@
+# Separate free Netlify relay site for China/global upload fallback.
+# Do NOT point an existing Netlify project at this repository.
+# This site serves no page content: it only relays /api/* to the Cloudflare Worker,
+# because *.workers.dev is inaccessible from mainland China networks.
+[build]
+  publish = "gateway-public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
