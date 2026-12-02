@@ -248,7 +248,7 @@
       <span class="data-version" id="dataVersion">当前数据：页面内置版（截至 2026-11-28，第 73 期）</span>
       <input type="file" id="uploadFile" accept=".xlsx" hidden />
     </div>
-    <p class="upload-hint">上传功能还没上线，正在等后台部署。后台部署完成后，把整本更新后的推品清单 Excel（.xlsx）传上来：后台会先逐期核对每张表的总计，核对通过才更新；传了新表，所有人打开看到的才是新数据。核对不过会说明原因，现有数据不会被动。在此之前，页面显示的是内置数据。</p>
+    <p class="upload-hint">上传已经上线。把整本更新后的推品清单 Excel（.xlsx）传上来：后台会先逐期核对每张表的总计，校验通过后，所有人打开页面看到的就是新数据。核对不过会说明原因，现有数据不会被动。</p>
     <p class="upload-msg" id="uploadMsg" role="status" aria-live="polite"></p>
   </div>
 
@@ -458,7 +458,7 @@
 <script>
 /* 上传后台接口地址：部署时填 Netlify 中转站地址（不是 Worker 域名，见 worker/README.md）；
    留空 = 后台未接入，页面用内置数据，上传按钮会说明情况 */
-var TUIPIN_API_BASE = "";
+var TUIPIN_API_BASE = "https://tuipin-push-sync.netlify.app";
 var TUIPIN_RERENDER = [];
 var TUIPIN_VERSION = null;
 </script>
