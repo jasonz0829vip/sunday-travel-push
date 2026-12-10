@@ -66,9 +66,13 @@ export default async function handler(request) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (!(name in allowed)) return response({ ok: false, error: '不存在该共享接口' }, 404);
   if (request.method !== allowed[name]) return response({ ok: false, error: '不支持的方法' }, 405);
+  // night 自 2026-12-10 起改走 Worker /api/night：Netlify 出口抓新浪被拒（实测 ok:false），CF 出口正常
   if (name === 'night') {
-    try { return response(await nightQuotes()); }
-    catch (e) { return response({ ok: false, error: '夜盘源暂时不可用，请稍后重试' }, 503); }
+    try {
+      const cloud = await fetch(WORKER + '/api/night', { method: 'GET', signal: AbortSignal.timeout(30000), cache: 'no-store' });
+      const payload = await cloud.text();
+      return new Response(payload, { status: cloud.status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
+    } catch (e) { return response({ ok: false, error: '夜盘源暂时不可用，请稍后重试' }, 503); }
   }
   try {
     const cloud = await fetch(WORKER + '/api/' + name, {
