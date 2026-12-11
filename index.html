@@ -238,9 +238,16 @@
   .upload-msg.show{ display:block; }
   .upload-msg.ok{ color:var(--teal-dark); font-weight:600; }
   .upload-msg.err{ color:var(--red); font-weight:600; }
+  /* ---------- loading overlay: 接口返回前不显示内置旧数据 ---------- */
+  #dataLoading{ position:fixed; inset:0; z-index:99; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center; }
+  #dataLoading .spin{ width:38px; height:38px; border-radius:50%; border:4px solid var(--teal-soft); border-top-color:var(--teal); animation:tuipin-spin .8s linear infinite; }
+  #dataLoading .txt{ font-size:16px; font-weight:700; color:var(--teal-dark); }
+  #dataLoading .sub2{ font-size:13px; color:var(--muted); }
+  @keyframes tuipin-spin{ to{ transform:rotate(360deg); } }
 </style>
 </head>
 <body>
+<div id="dataLoading" role="status" aria-live="polite"><div class="spin"></div><div class="txt">正在拉最新数据…</div><div class="sub2">拉到线上最新版后再显示，避免先看到旧期数</div></div>
 <div class="wrap">
 
   <header class="top">
@@ -265,7 +272,7 @@
   <div class="upload-card">
     <div class="upload-row">
       <button type="button" class="upload-btn" id="uploadBtn">上传更新后的 Excel</button>
-      <span class="data-version" id="dataVersion">当前数据：页面内置版（截至 2026-11-28，第 73 期）</span>
+      <span class="data-version" id="dataVersion">当前数据：正在拉最新数据…</span>
       <input type="file" id="uploadFile" accept=".xlsx" hidden />
     </div>
     <p class="upload-hint">上传已经上线。把整本更新后的推品清单 Excel（.xlsx）传上来：后台会先逐期核对每张表的总计，校验通过后，所有人打开页面看到的就是新数据。核对不过会说明原因，现有数据不会被动。</p>
@@ -1114,15 +1121,31 @@ TUIPIN_RERENDER.push(renderDuration);
     }
   }
 
+  var revealed = false;
+  function reveal(applied){
+    if(revealed) return; revealed = true;
+    if(!applied && versionEl){
+      versionEl.innerHTML = "当前数据：<b>页面内置兜底版</b>（截至 2026-11-28，第 73 期）· 线上最新数据没拉到，显示的是内置数据";
+    }
+    var ov = document.getElementById("dataLoading");
+    if(ov && ov.parentNode) ov.parentNode.removeChild(ov);
+  }
   function loadLatest(done){
-    if(!base || !window.fetch){ if(done) done(false); return; }
+    if(!base || !window.fetch){ reveal(false); if(done) done(false); return; }
+    var finished = false;
+    var timer = setTimeout(function(){
+      if(finished) return; finished = true; reveal(false); if(done) done(false);
+    }, 8000);
     fetch(base + "/api/current").then(function(r){
       if(!r.ok) throw new Error("http " + r.status);
       return r.json();
     }).then(function(j){
-      if(j && j.data && j.version && j.version !== TUIPIN_VERSION){ applyData(j.data, j.version, j.updatedAt); if(done) done(true); }
-      else if(done) done(false);
-    }).catch(function(){ if(done) done(false); });
+      if(finished) return; finished = true; clearTimeout(timer);
+      if(j && j.data && j.version && j.version !== TUIPIN_VERSION){ applyData(j.data, j.version, j.updatedAt); reveal(true); if(done) done(true); }
+      else { reveal(!!(j && j.data)); if(done) done(false); }
+    }).catch(function(){
+      if(finished) return; finished = true; clearTimeout(timer); reveal(false); if(done) done(false);
+    });
   }
 
   function showMsg(txt, ok){
